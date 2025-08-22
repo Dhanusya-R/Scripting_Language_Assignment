@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Design Portfolio Gallery</title>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 {
+      margin-bottom: 20px;
+    }
+    .gallery {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .gallery img {
+      width: 200px;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 8px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+    .gallery img:hover {
+      transform: scale(1.05);
+    }
+    #animateBtn {
+      padding: 10px 20px;
+      font-size: 1rem;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #animateBtn:hover {
+      background: #1d4ed8;
+    }
+    #preview {
+      margin-top: 30px;
+      display: none;
+    }
+    #preview img {
+      border-radius: 10px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+      width: 300px;
+      height: auto;
+      opacity: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>My Design Portfolio</h1>
+  <div class="gallery">
+    <img src="https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?w=800" alt="Design 1">
+    <img src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800" alt="Design 2">
+    <img src="https://images.unsplash.com/photo-1506765515384-028b60a970df?w=800" alt="Design 3">
+  </div>
+
+  <button id="animateBtn">Highlight Selected Image</button>
+
+  <div id="preview">
+    <h2>Highlighted Work</h2>
+    <img id="previewImg" src="" alt="Preview">
+  </div>
+
+  <script>
+    let selectedSrc = "";
+
+    // Pick image on click
+    $(".gallery img").on("click", function() {
+      $(".gallery img").css("border", "none"); // reset
+      $(this).css("border", "3px solid #2563eb");
+      selectedSrc = $(this).attr("src");
+    });
+
+    // Animate when button clicked
+    $("#animateBtn").on("click", function() {
+      if (!selectedSrc) {
+        alert("Please select an image first!");
+        return;
+      }
+      $("#preview").show();
+      const img = $("#previewImg");
+
+      // reset before animation
+      img.stop(true, true)
+        .attr("src", selectedSrc)
+        .css({ width: "150px", opacity: 0 });
+
+      // animate opacity + size
+      img.animate(
+        { opacity: 1, width: "400px" }, 
+        1200 // duration in ms
+      );
+    });
+  </script>
+
+</body>
+</html>
