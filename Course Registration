@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Course Registration System</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 20px; }
+    h1 { text-align: center; }
+    .panel { background: #fff; border-radius: 8px; padding: 15px; margin-bottom: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.1);}
+    .course { border: 1px solid #ddd; border-radius: 8px; padding: 10px; margin: 10px 0; }
+    .course h3 { margin: 0; }
+    .badge { font-size: 0.8rem; padding: 2px 6px; border-radius: 6px; margin-left: 8px; }
+    .badge.open { background: #d1fae5; color: #065f46; }
+    .badge.full { background: #fecaca; color: #991b1b; }
+    button { margin-top: 6px; padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; }
+    button.register { background: #3b82f6; color: white; }
+    button.drop { background: #6b7280; color: white; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    #studentError { color: red; }
+  </style>
+</head>
+<body>
+  <h1>University Course Registration</h1>
+
+  <div class="panel">
+    <label for="studentId">Student ID:</label>
+    <input id="studentId" placeholder="e.g. S1234" />
+    <button onclick="loadDashboard()">Load Dashboard</button>
+    <p id="studentError"></p>
+  </div>
+
+  <div class="panel">
+    <h2>Course Catalog</h2>
+    <div id="courseList"></div>
+  </div>
+
+  <div class="panel">
+    <h2>My Registrations</h2>
+    <div id="myRegistrations"></div>
+  </div>
+
+<script>
+  // Demo data
+  const courses = [
+    {id:'c101', code:'CS101', title:'Intro to Programming', desc:'Learn programming basics.', cap:3, prereq:[]},
+    {id:'c102', code:'CS102', title:'Data Structures', desc:'Learn arrays, lists, trees.', cap:2, prereq:['c101']},
+    {id:'c201', code:'CS201', title:'Databases', desc:'Learn SQL and relational modeling.', cap:2, prereq:['c101']},
+    {id:'c202', code:'CS202', title:'Algorithms', desc:'Learn sorting, graphs, DP.', cap:1, prereq:['c102']}
+  ];
+
+  let enrollments = {}; // {courseId: [studentIds]}
+  let students = {}; // {studentId: {registered:Set, completed:Set}}
+
+  function ensureStudent(sid){
+    if(!students[sid]){
+      students[sid] = {registered:new Set(), completed:new Set()};
+    }
+    return students[sid];
+  }
+
+  function seatsRemaining(courseId){
+    const used = enrollments[courseId]?.length || 0;
+    const c = courses.find(x=>x.id===courseId);
+    return c.cap - used;
+  }
+
+  function loadDashboard(){
+    const sid = document.getElementById('studentId').value.trim();
+    const err = document.getElementById('studentError');
+    if(!/^[A-Za-z][A-Za-z0-9]{3,10}$/.test(sid)){
+      err.textContent = "Enter valid Student ID (e.g., S1234).";
+      return;
+    }
+    err.textContent = "";
+    ensureStudent(sid);
+    render(sid);
+  }
+
+  function render(sid){
+    renderCourses(sid);
+    renderRegistrations(sid);
+  }
+
+  function renderCourses(sid){
+    const div = document.getElementById('courseList');
+    div.innerHTML = '';
+    courses.forEach(c=>{
+      const rem = seatsRemaining(c.id);
+      const isFull = rem<=0;
+      const stu = students[sid];
+      const already = stu.registered.has(c.id);
+      const meetsPrereq = c.prereq.every(pid => stu.completed.has(pid) || stu.registered.has(pid));
+      const card = document.createElement('div');
+      card.className = 'course';
+      card.innerHTML = `<h3>${c.code} — ${c.title}
+        <span class="badge ${isFull?'full':'open'}">${isFull?'Full':'Open'}</span></h3>
+        <p>${c.desc}</p>
+        <p>Capacity: ${c.cap} • Remaining: ${rem}</p>
+        <p>Prerequisites: ${c.prereq.length?c.prereq.join(', '):'None'}</p>`;
+      const btnR = document.createElement('button');
+      btnR.textContent = "Register";
+      btnR.className = "register";
+      btnR.disabled = isFull || already || !meetsPrereq;
+      btnR.onclick = ()=>register(sid,c.id);
+      const btnD = document.createElement('button');
+      btnD.textContent = "Drop";
+      btnD.className = "drop";
+      btnD.disabled = !already;
+      btnD.onclick = ()=>drop(sid,c.id);
+      card.appendChild(btnR);
+      card.appendChild(btnD);
+      div.appendChild(card);
+    });
+  }
+
+  function renderRegistrations(sid){
+    const div = document.getElementById('myRegistrations');
+    div.innerHTML = '';
+    const stu = students[sid];
+    stu.registered.forEach(cid=>{
+      const c = courses.find(x=>x.id===cid);
+      const rem = seatsRemaining(cid);
+      const isFull = rem<=0;
+      const card = document.createElement('div');
+      card.className = 'course';
+      card.innerHTML = `<h3>${c.code} — ${c.title}
+        <span class="badge ${isFull?'full':'open'}">${isFull?'Full':'Open'}</span></h3>
+        <p>${c.desc}</p>
+        <p>Capacity: ${c.cap} • Remaining: ${rem}</p>`;
+      const btn = document.createElement('button');
+      btn.textContent = "Drop";
+      btn.className = "drop";
+      btn.onclick = ()=>drop(sid,cid);
+      card.appendChild(btn);
+      div.appendChild(card);
+    });
+  }
+
+  function register(sid,cid){
+    const stu = ensureStudent(sid);
+    if(seatsRemaining(cid)<=0) { alert("Course is full."); return; }
+    stu.registered.add(cid);
+    enrollments[cid] = enrollments[cid]||[];
+    enrollments[cid].push(sid);
+    render(sid);
+  }
+
+  function drop(sid,cid){
+    const stu = ensureStudent(sid);
+    if(!stu.registered.has(cid)) return;
+    stu.registered.delete(cid);
+    enrollments[cid] = (enrollments[cid]||[]).filter(x=>x!==sid);
+    render(sid);
+  }
+</script>
+</body>
+</html>
